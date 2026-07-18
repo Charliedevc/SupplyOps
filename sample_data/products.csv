@@ -1,0 +1,4 @@
+sku,name,description,unit_cost,quantity_on_hand,reorder_point,safety_stock,supplier_name
+OPS-2001,Shipping Carton - Small,12 x 10 x 8 corrugated carton,1.15,220,100,40,Metro Packaging
+OPS-2002,Shipping Carton - Large,24 x 18 x 18 corrugated carton,2.85,85,75,25,Metro Packaging
+OPS-2003,Warehouse Marker,Industrial permanent marker,1.90,48,30,12,NorthStar Industrial

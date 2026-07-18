@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · SupplyOps{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span>SO</span><strong>SupplyOps</strong></div>
+    <nav>
+      <a class="active" href="/">Overview</a>
+      <a href="/docs">REST API</a>
+      <a href="/api/products/export.csv">Export CSV</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="avatar">{{ user.username[0]|upper }}</div>
+      <div><strong>{{ user.username }}</strong><small>Operations Admin</small></div>
+      <a href="/logout">Log out</a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header>
+      <div><p class="eyebrow">OPERATIONS CONTROL CENTER</p><h1>Inventory overview</h1></div>
+      <a class="button secondary" href="/docs">Open API docs</a>
+    </header>
+
+    <section class="metrics">
+      <article><span>Total SKUs</span><strong>{{ products|length }}</strong><small>Active inventory records</small></article>
+      <article><span>Inventory value</span><strong>${{ "{:,.0f}".format(inventory_value) }}</strong><small>Quantity × unit cost</small></article>
+      <article><span>Low-stock alerts</span><strong>{{ low_stock|length }}</strong><small>At or below reorder point</small></article>
+      <article><span>Open purchase orders</span><strong>{{ open_pos }}</strong><small>Awaiting full receipt</small></article>
+    </section>
+
+    <section class="grid-two">
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">ACTION REQUIRED</p><h2>Reorder recommendations</h2></div><span class="count">{{ recommendations|length }}</span></div>
+        <div class="recommendations">
+          {% for row in recommendations %}
+          <div class="recommendation-row">
+            <div><strong>{{ row.product_name }}</strong><small>{{ row.sku }} · {{ row.average_daily_demand }}/day demand</small></div>
+            <div class="recommendation-values"><span class="status {{ row.status|lower }}">{{ row.status.replace('_', ' ') }}</span><strong>+{{ row.suggested_reorder_quantity }}</strong></div>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Recent stock movements</h2></div></div>
+        <div class="movements">
+          {% for movement in recent_movements %}
+          <div class="movement-row">
+            <span class="movement-icon {{ 'positive' if movement.quantity_change > 0 else 'negative' }}">{{ '+' if movement.quantity_change > 0 else '−' }}</span>
+            <div><strong>{{ movement.product.name }}</strong><small>{{ movement.movement_type.replace('_', ' ') }} · {{ movement.created_at.strftime('%b %d, %Y') }}</small></div>
+            <strong class="movement-qty">{{ '%+d'|format(movement.quantity_change) }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+    </section>
+
+    <section class="panel inventory-panel">
+      <div class="panel-heading"><div><p class="eyebrow">CURRENT POSITION</p><h2>Inventory</h2></div><a href="/api/products/export.csv">Download CSV</a></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>SKU</th><th>Product</th><th>Supplier</th><th>On hand</th><th>Reorder point</th><th>Unit cost</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for product in products %}
+            <tr>
+              <td><code>{{ product.sku }}</code></td>
+              <td><strong>{{ product.name }}</strong><small>{{ product.description or '' }}</small></td>
+              <td>{{ product.preferred_supplier.name if product.preferred_supplier else 'Unassigned' }}</td>
+              <td>{{ product.quantity_on_hand }}</td>
+              <td>{{ product.reorder_point }}</td>
+              <td>${{ "{:.2f}".format(product.unit_cost) }}</td>
+              <td><span class="status {{ 'reorder_now' if product.quantity_on_hand <= product.reorder_point else 'healthy' }}">{{ 'LOW STOCK' if product.quantity_on_hand <= product.reorder_point else 'HEALTHY' }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}
